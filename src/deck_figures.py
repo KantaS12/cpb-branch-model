@@ -13,8 +13,6 @@ from matplotlib.patches import Patch, PathPatch
 from matplotlib.path import Path
 from matplotlib.ticker import FixedLocator, FuncFormatter, MultipleLocator, NullLocator
 from scipy.stats import skew
-from sklearn.cluster import KMeans
-from sklearn.model_selection import GroupKFold
 from sklearn.preprocessing import StandardScaler
 
 import features as F
@@ -262,12 +260,6 @@ def fig_scale(x):
     return save(fig, "pp5_scale.png")
 
 
-def outer_splits(x, y, latlon, seed=0):
-    """The 8 neighborhood folds model.cv_predict uses for this seed."""
-    groups = KMeans(M.N_AREAS, n_init=10, random_state=seed).fit_predict(latlon)
-    return list(GroupKFold(M.N_FOLDS).split(x, y, groups))
-
-
 def ridge_curves(x, y, splits):
     """Leave-one-out R2 for each ridge penalty, fit on the training part of each outer round."""
     rows = []
@@ -357,7 +349,7 @@ def collect():
     y = t["log_dep"].to_numpy()
     xm = x[M.base_cols(x) + [M.OFFICE]]
     latlon = t[["lat", "lon"]]
-    splits = outer_splits(xm, y, latlon)
+    splits = M.spatial_folds(latlon, 0)
     mc = br[br["ADDRESBR"].str.contains(M.MCCULLY_ADDR, na=False)].iloc[0]
     minutes = extra["roads"].minutes(pd.DataFrame([mc[["lat", "lon"]]]), tracts)[0]
     return {"branches": br, "t": t, "tracts": tracts, "x": x, "mc": mc, "minutes": minutes,

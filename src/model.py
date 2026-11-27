@@ -52,9 +52,9 @@ def base_cols(x):
     return [c for c in x.columns if c.startswith(("bank=", "county=")) or c == "age_yrs"]
 
 
-def bank_list(t):
-    """Banks with at least 3 training branches, which get their own indicator."""
-    return sorted(t.bank.value_counts()[lambda s: s >= 3].index)
+def bank_list(t, min_n=3):
+    """Banks with at least min_n training branches, which get their own indicator."""
+    return sorted(t.bank.value_counts()[lambda s: s >= min_n].index)
 
 
 def ridge():
@@ -67,13 +67,23 @@ def gbm():
     return lgb.LGBMRegressor(**LGB_PARAMS)
 
 
-def cv_predict(make, x, y, latlon, seed):
-    """Out-of-fold predictions, holding out whole neighborhoods (k-means on location)."""
-    groups = KMeans(N_AREAS, n_init=10, random_state=seed).fit_predict(latlon)
+def spatial_folds(latlon, seed, n_areas=N_AREAS, n_folds=N_FOLDS):
+    """Train and test indices that hold out whole k-means neighborhoods."""
+    groups = KMeans(n_areas, n_init=10, random_state=seed).fit_predict(latlon)
+    return list(GroupKFold(n_folds).split(latlon, groups=groups))
+
+
+def oof_predict(make, x, y, folds):
+    """Out-of-fold predictions over the given train and test indices."""
     oof = np.zeros(len(y))
-    for tr, te in GroupKFold(N_FOLDS).split(x, y, groups):
+    for tr, te in folds:
         oof[te] = make().fit(x.iloc[tr], y[tr]).predict(x.iloc[te])
     return oof
+
+
+def cv_predict(make, x, y, latlon, seed):
+    """Out-of-fold predictions, holding out whole neighborhoods (k-means on location)."""
+    return oof_predict(make, x, y, spatial_folds(latlon, seed))
 
 
 def pairwise_accuracy(y, p):
