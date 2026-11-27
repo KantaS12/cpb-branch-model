@@ -30,16 +30,17 @@ LGB_PARAMS = {"n_estimators": 400, "learning_rate": 0.03, "num_leaves": 8,
               "colsample_bytree": 0.7, "reg_lambda": 1.0, "verbose": -1}
 MCCULLY_ADDR = "2002 S King"
 OFFICE = f"jobs_office_{F.DRIVE_MIN}min"
-JOBS = [f"jobs_{F.DRIVE_MIN}min", OFFICE]
 BASELINE = "Baseline: bank, county and age"
 PRIMARY = "Office model: baseline plus office jobs within a 10 minute drive"
 
 
 def design(df, banks):
     """Model matrix: age, jobs within the drive time (log), bank and county indicators."""
-    x = df[["age_yrs", *JOBS]].copy()
-    for c in JOBS:
-        x[c] = np.log1p(x[c])
+    cols = [c for c in df.columns if c.endswith("min") or c == "age_yrs"]
+    x = df[cols].copy()
+    for c in cols:
+        if c.startswith("jobs"):
+            x[c] = np.log1p(x[c])
     for b in banks:
         x["bank=" + re.sub(r"\W+", "_", b).strip("_")] = (df["bank"] == b).astype(float)
     for c in COUNTIES:
