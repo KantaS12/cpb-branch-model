@@ -111,15 +111,17 @@ def r2_gain_ci(y, p_model, p_base, n_boot=2000, seed=0):
     return np.percentile(gains, [2.5, 97.5])
 
 
-def plot_fit(t, best, path):
+def plot_fit(t, path):
     """Actual vs out-of-fold predicted deposits, McCully highlighted."""
     mc = t[t.ADDRESBR.str.contains(MCCULLY_ADDR, na=False)]
     fig, ax = plt.subplots(figsize=(5.5, 5.5))
     ax.scatter(t.oof_pred_dep / 1e3, t.deposits / 1e3, s=12, alpha=0.6)
     ax.scatter(mc.oof_pred_dep / 1e3, mc.deposits / 1e3, c="tab:red", s=50, label="McCully (CPB)")
     ax.plot([5, 1500], [5, 1500], "k--", lw=0.8)
-    ax.set(xscale="log", yscale="log", xlabel="out-of-fold predicted ($M)",
-           ylabel="actual deposits ($M)", title=f"{best}\nFDIC SOD June {YEAR}")
+    ax.set(xscale="log", yscale="log")
+    ax.set_xlabel("Predicted on held-out neighborhoods ($M)", fontweight="bold", color="black")
+    ax.set_ylabel("Actual deposits ($M)", fontweight="bold", color="black")
+    ax.set_title(f"Office jobs model, branches in June {YEAR}", fontweight="bold", color="black")
     ax.legend()
     fig.tight_layout()
     fig.savefig(path, dpi=130)
@@ -170,7 +172,7 @@ def main():
     pd.Series(summary).to_csv(OUT / "model_summary.csv", header=["value"])
     print("\n" + pd.Series(summary).to_string())
     save_importance(make().fit(x[cols], y), cols)
-    plot_fit(t, PRIMARY, OUT / "actual_vs_predicted.png")
+    plot_fit(t, OUT / "actual_vs_predicted.png")
 
 
 if __name__ == "__main__":
