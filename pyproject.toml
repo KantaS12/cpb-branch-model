@@ -1,0 +1,15 @@
+[tool.pylint.main]
+init-hook = "import sys; sys.path[:0] = ['src', 'tests']"
+
+[tool.pylint.basic]
+no-docstring-rgx = "^(_|test_)"
+
+[tool.pylint.format]
+max-line-length = 120
+
+[tool.pylint.design]
+max-attributes = 15
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
