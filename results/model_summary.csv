@@ -1,0 +1,6 @@
+,value
+model,Office model: baseline plus office jobs within a 10 minute drive
+R2_model,0.49760925736979345
+R2_baseline,0.30496596187641734
+R2_gain_ci95_low,0.09879552194422334
+R2_gain_ci95_high,0.29563745983090195

@@ -1,0 +1,9 @@
+id,criterion,result,pass,part,verdict
+AC1,R2 gain 95% interval above 0,+0.193 (+0.099 to +0.296),True,A,Accept H1
+AC2,R2 gain at least 0.05,+0.193,True,A,Accept H1
+AC3,pairwise ranking gain 95% interval above 0,+0.086 (+0.055 to +0.115),True,A,Accept H1
+AC4,R2 gain positive in all 5 seeds (office),"office 5 of 5, LightGBM 5 of 5",True,A,Accept H1
+AC5,AC3 also passes with LightGBM,+0.060 (+0.026 to +0.094),True,A,Accept H1
+B1,office has the highest R2 of 21 single job types,rank 5 of 21,False,B,Office jobs are among the best
+B2,no sector clearly beats office (Bonferroni interval below 0),clearly better than office: none; office clearly better than 2 of 20,True,B,Office jobs are among the best
+seeds,seeds where office ranks first (reported),0 of 5,,B,Office jobs are among the best
