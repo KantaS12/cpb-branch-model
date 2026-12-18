@@ -33,6 +33,9 @@ BAND_EDGES = (5, 10, 15)
 BAND_LABELS = ("5 or less", "5 to 10", "10 to 15", "Over 15")
 BAND_COLORS = (BLUE, "#7eaee8", "#c3d9f4", LAND)
 DRIVE_BOX = (-14.0, 14.0, -5.2, 14.0)
+OFFICE_EDGES = (100, 500, 2000)
+OFFICE_LABELS = ("Under 100", "100 to 500", "500 to 2,000", "Over 2,000")
+OFFICE_COLORS = BAND_COLORS[::-1]
 MAJOR_ROADS = {"motorway", "trunk", "primary", "secondary"}
 SEARCH_MODEL = "XGBoost"
 SEARCH_AXES = ("max_depth", "min_child_weight")
@@ -155,6 +158,22 @@ def map_axes(ax, box, step):
     ax.set_ylabel("Kilometers north")
 
 
+def mark_mccully(ax, side=-1):
+    """Star and label for CPB McCully at the map origin, the label below left (-1) or right (1)."""
+    ax.scatter([0], [0], marker="*", s=70, color=INK, ec=WHITE, lw=0.6, zorder=4)
+    ax.annotate("CPB McCully", (0, 0), xytext=(5 * side, -7), textcoords="offset points",
+                ha="left" if side > 0 else "right", va="center", weight="bold", path_effects=HALO, zorder=5)
+
+
+def map_legend(ax, colors, labels, title):
+    """Framed class legend in the map's upper right corner."""
+    handles = [Patch(fc=c, ec=AXIS if c == LAND else c, lw=0.4) for c in colors]
+    leg = ax.legend(handles, labels, title=title, title_fontproperties={"weight": "bold", "size": 8},
+                    loc="upper right", handlelength=1.0, borderpad=0.4, labelspacing=0.25, alignment="left",
+                    frameon=True, facecolor=WHITE, edgecolor=AXIS, framealpha=1, fancybox=False)
+    leg.get_frame().set_linewidth(0.5)
+
+
 def fig_filter(b):
     """Waterfall from all FDIC offices to the full-service branches kept for training."""
     steps = filter_steps(b)
@@ -207,6 +226,21 @@ def fig_log(t):
     return save(fig, "pp2_log.png")
 
 
+def fig_office(tracts, rings, mc):
+    """Office jobs per tract (LODES, 5 office sectors) around CPB McCully, in classes."""
+    origin = (mc["lat"], mc["lon"])
+    fig = new_fig(SMALL, "Office jobs per census tract")
+    ax = fig.add_subplot()
+    level = pd.Series(np.digitize(tracts["jobs_office"], OFFICE_EDGES), index=tracts["GEOID"])
+    geoids = [g for g in rings if g in level.index and g[2:5] == "003"]
+    ax.add_collection(PatchCollection(tract_patches(rings, geoids, origin), lw=0.3, ec=WHITE,
+                                      fc=[OFFICE_COLORS[level[g]] for g in geoids]))
+    mark_mccully(ax, side=1)
+    map_axes(ax, DRIVE_BOX, 5)
+    map_legend(ax, OFFICE_COLORS, OFFICE_LABELS, "Office jobs")
+    return save(fig, "pp3_office.png")
+
+
 def fig_drive(tracts, rings, mc, minutes):
     """Tracts around CPB McCully shaded by drive minutes on the road network."""
     origin = (mc["lat"], mc["lon"])
@@ -218,15 +252,9 @@ def fig_drive(tracts, rings, mc, minutes):
                                       fc=[BAND_COLORS[band[g]] for g in geoids]))
     ax.add_collection(LineCollection(major_roads(origin, DRIVE_BOX), color=INK, lw=0.3,
                                      alpha=0.4))
-    ax.scatter([0], [0], marker="*", s=70, color=INK, ec=WHITE, lw=0.6, zorder=4)
-    ax.annotate("CPB McCully", (0, 0), xytext=(-5, -7), textcoords="offset points", ha="right",
-                va="center", weight="bold", path_effects=HALO, zorder=5)
+    mark_mccully(ax)
     map_axes(ax, DRIVE_BOX, 5)
-    handles = [Patch(fc=c, ec=AXIS if c == LAND else c, lw=0.4) for c in BAND_COLORS]
-    leg = ax.legend(handles, BAND_LABELS, title="Minutes", title_fontproperties={"weight": "bold", "size": 8},
-                    loc="upper right", handlelength=1.0, borderpad=0.4, labelspacing=0.25, alignment="left",
-                    frameon=True, facecolor=WHITE, edgecolor=AXIS, framealpha=1, fancybox=False)
-    leg.get_frame().set_linewidth(0.5)
+    map_legend(ax, BAND_COLORS, BAND_LABELS, "Minutes")
     return save(fig, "pp4_drive.png")
 
 
@@ -357,10 +385,11 @@ def collect():
 
 
 def draw(d):
-    """Write all six figures and return the key numbers for captions."""
+    """Write all seven figures and return the key numbers for captions."""
     rings = tract_rings()
     fig_filter(d["branches"])
     fig_log(d["t"])
+    fig_office(d["tracts"], rings, d["mc"])
     fig_drive(d["tracts"], rings, d["mc"], d["minutes"])
     fig_scale(d["x"])
     fig_ridge(d["curves"])
@@ -369,6 +398,7 @@ def draw(d):
     best = d["curves"][d["curves"]["chosen"]]
     s = d["search"]
     return {**filter_steps(d["branches"]).to_dict(), "kept": int(d["branches"]["train_ok"].sum()),
+            "office_jobs_statewide": int(d["tracts"]["jobs_office"].sum()),
             "skew_raw": skew(dep), "skew_log": skew(np.log(dep)),
             "ridge_alphas": ", ".join(f"{a:.3g}" for a in best["alpha"]),
             "search_best_r2": s["r2"].max(), "search_worst_r2": s["r2"].min(),
