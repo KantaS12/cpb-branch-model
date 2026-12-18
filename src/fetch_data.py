@@ -1,4 +1,5 @@
 """Download the public Hawaii data for the branch deposit model into data/raw."""
+import hashlib
 import io
 import gzip
 import zipfile
@@ -7,7 +8,21 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
+from roads import PBF
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "data" / "raw"
+FONTS = ROOT / "data" / "fonts"
+OSM_URL = ("https://github.com/KantaS12/cpb-branch-model/releases/download/osm-hawaii-2026-11-04/"
+           "hawaii-2026-11-04.osm.pbf")
+OSM_SHA256 = "37eff4a572ab932cdc653b8bf9031cbceaba6e6f902e3a0e4fd23a0cd380c9c9"
+FONTS_URL = "https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl"
+FONT_SHA256 = {
+    "barlow/Barlow-Regular.ttf": "95aa02c7c43096e0dd44d787ba6216864a67157e402adab59b35572e0c1577ea",
+    "barlow/Barlow-SemiBold.ttf": "86577cb32f8abe3673db53ca0f4221e6856751a4f6730c867e00f720f8bb1fc5",
+    "barlow/Barlow-Bold.ttf": "84e6a4d61e7c3e21f3c50ea6a4f7e5303a3467864c038be6ea3759bab8d547f9",
+    "dmserifdisplay/DMSerifDisplay-Regular.ttf": "8cc3643535edf039aa5d95440a8542735e9197e4f4b8d9303e980fefbf5ab616",
+}
 SOD_FIELDS = [
     "YEAR", "CERT", "NAMEFULL", "UNINUMBR", "BRNUM", "NAMEBR", "ADDRESBR", "CITYBR",
     "ZIPBR", "CNTYNAMB", "DEPSUMBR", "BKMO", "BRSERTYP", "SIMS_LATITUDE",
@@ -63,11 +78,33 @@ def fetch_lodes():
     return sec
 
 
-def fetch_osm():
-    """Download the Geofabrik OpenStreetMap extract for Hawaii."""
-    content = get("https://download.geofabrik.de/north-america/us/hawaii-latest.osm.pbf").content
-    (RAW / "hawaii-latest.osm.pbf").write_bytes(content)
+def check_sha256(content, expected, name):
+    """Raise if the bytes do not have the expected SHA-256."""
+    got = hashlib.sha256(content).hexdigest()
+    if got != expected:
+        raise ValueError(f"{name} has SHA-256 {got}, expected {expected}")
     return content
+
+
+def fetch_pinned(url, path, sha256):
+    """Download a file unless a copy with the expected SHA-256 is already there, and verify it."""
+    if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == sha256:
+        return path.read_bytes()
+    content = check_sha256(get(url).content, sha256, url)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+    return content
+
+
+def fetch_osm():
+    """Download the pinned 4 November 2026 OpenStreetMap extract for Hawaii and verify its SHA-256."""
+    return fetch_pinned(OSM_URL, PBF, OSM_SHA256)
+
+
+def fetch_fonts():
+    """Download the deck fonts (Barlow, DM Serif Display) from google/fonts at a fixed commit."""
+    return [fetch_pinned(f"{FONTS_URL}/{name}", FONTS / Path(name).name, sha)
+            for name, sha in FONT_SHA256.items()]
 
 
 def fetch_tract_shapes():
@@ -83,7 +120,7 @@ def main():
     """Download all sources."""
     RAW.mkdir(parents=True, exist_ok=True)
     for name, fn in [("FDIC SOD", fetch_sod), ("Tract centers", fetch_gazetteer), ("LODES", fetch_lodes),
-                     ("OSM bytes", fetch_osm), ("Tract shapes", fetch_tract_shapes)]:
+                     ("OSM bytes", fetch_osm), ("Tract shapes", fetch_tract_shapes), ("Font files", fetch_fonts)]:
         print(f"{name}: {len(fn())} rows")
 
 
