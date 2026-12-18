@@ -1,0 +1,4 @@
+Measure,What it shows,Office jobs pass if
+Accuracy gain,Extra variation in deposits explained (R²),"At least +0.05, interval above 0"
+Second model,LightGBM also gains from office jobs,95% interval above 0
+Job type,Office jobs against the other 20 sectors,Highest R² of all 21 job types

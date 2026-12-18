@@ -27,7 +27,7 @@ All of it is public and free. No API keys are needed.
 | Summary of Deposits, Hawaii, June 2026 | Federal Deposit Insurance Corporation (FDIC) | Each branch's deposits (what we predict), its bank, location, opening date and type of office |
 | LODES workplace jobs, 2022 | U.S. Census Bureau | Jobs in each census tract for each of 20 industry sectors |
 | Census tract centers (gazetteer) and tract boundaries, 2023 | U.S. Census Bureau | Where each tract is, each branch's county, and the map in the preprocessing figures |
-| OpenStreetMap road network for Hawaii | OpenStreetMap contributors, through Geofabrik | Drive times from each branch to each tract |
+| OpenStreetMap road network for Hawaii, 4 November 2026 | OpenStreetMap contributors, through Geofabrik | Drive times from each branch to each tract |
 
 A census tract is a small area of a few thousand residents that the Census Bureau uses to report its numbers. Hawaii has 461 of them.
 
@@ -97,6 +97,23 @@ A census tract is a small area of a few thousand residents that the Census Burea
 
 The full tables are in results/. The preprocessing and settings search figures are in results/deck_figures/.
 
+## The slides
+
+The code behind every slide of the final 16-slide deck is in this repository, and docs/slides.md maps each slide to the script and function that make it and to the results file its numbers come from. The deck pictures and the rebuilt slides go into results/deck/. The table below is the short version.
+
+| Slides | Made by |
+|---|---|
+| 1, 2 and 16 (title, business goal, thank you) | src/deck_theme.py draws the background, gold lattice and marble |
+| 3, 5 and 9 (tables) | src/deck_slides.py writes the table rows as CSV |
+| 6 (preprocessing) | src/deck_visuals.py, using the charts in src/deck_figures.py |
+| 7 (every neighborhood takes a turn as the test set) | src/deck_visuals.py |
+| 8 (train, validation and test sets) | src/deck_slides.py |
+| 9 (model sketches) | src/deck_visuals.py |
+| 10 to 13 (model comparison, office jobs lift, drive time, job types) | src/deck_slides.py |
+| 4, 14 and 15 (hypothesis diagram, teammate's slide, teammate's demonstration) | no code |
+
+tests/test_deck_slides.py holds every number on slides 8 to 13 and every table row on slides 3, 5 and 9 as the deck shows them, and checks each one against the committed results.
+
 ## How to run it
 
 You need Python 3.11 and about 1 GB of disk space.
@@ -105,12 +122,15 @@ You need Python 3.11 and about 1 GB of disk space.
 python3.11 -m venv .venv
 .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
 
-.venv/bin/python src/fetch_data.py       # download the public data into data/raw (about 1 minute)
+.venv/bin/python src/fetch_data.py       # download the public data into data/raw and the fonts into data/fonts (about 1 minute)
 .venv/bin/python src/model.py            # the office model and the baseline (about 1 minute)
 .venv/bin/python src/office_sectors.py   # office jobs against each of the 20 job sectors (about 3 minutes)
 .venv/bin/python src/drive_time.py       # office jobs counted within 5 to 30 minutes (about 1 minute)
 .venv/bin/python src/office_only.py      # model comparison and fixed-choice checks (slow, see below)
 .venv/bin/python src/deck_figures.py     # preprocessing and settings search figures (about 2 minutes)
+.venv/bin/python src/deck_theme.py       # deck background, gold lattice and marble strips (under a minute)
+.venv/bin/python src/deck_visuals.py     # slide 6, 7 and 9 pictures (about 1 minute)
+.venv/bin/python src/deck_slides.py      # slides 3, 5 and 8 to 13 rebuilt from the committed results (under a minute)
 
 .venv/bin/python -m pytest               # tests
 .venv/bin/python -m pylint src tests     # code style check
@@ -118,7 +138,9 @@ python3.11 -m venv .venv
 
 Everything goes into results/. The whole run took 18 minutes on 16 cores. Most of it is office_only.py's settings search for the tree models, which takes about 12 minutes on 16 cores and roughly an hour on a 4-core laptop. It uses as many cores as the SLURM_CPUS_PER_TASK environment variable says, or 4 if it is not set.
 
-The data folder is not in git. fetch_data.py downloads it fresh. The other downloads matched the files behind the committed results when we checked on 26 November 2026, but the OpenStreetMap file is updated daily, so drive times shift a little. With that day's map, office jobs scored 0.502 instead of 0.498 and all five checks still passed.
+The data folder is not in git. fetch_data.py downloads it fresh. The road map is pinned to the OpenStreetMap extract of Hawaii downloaded from Geofabrik on 4 November 2026, the map behind the committed results. Geofabrik replaces its extract every day and drops its dated monthly copies after a few months, and a newer map shifts drive times a little. fetch_data.py therefore downloads that exact file from this repository's release osm-hawaii-2026-11-04 and stops with an error if its SHA-256 checksum differs from 37eff4a572ab932cdc653b8bf9031cbceaba6e6f902e3a0e4fd23a0cd380c9c9. With the pinned map and the other downloads as of 18 December 2026, model.py, drive_time.py, office_sectors.py and deck_figures.py reproduce their committed results byte for byte. The map data is © OpenStreetMap contributors and is available under the Open Database License (ODbL), see https://www.openstreetmap.org/copyright. The release carries the same notice and license.
+
+The deck pictures use the Barlow and DM Serif Display fonts, which are under the SIL Open Font License. fetch_data.py downloads the four font files from the google/fonts repository at a fixed commit into data/fonts and checks each file's SHA-256. Without them the deck scripts print a warning and use matplotlib's default font, DejaVu Sans, so the pictures still build but look slightly different from the deck.
 
 ## What each file does
 
@@ -133,7 +155,11 @@ The data folder is not in git. fetch_data.py downloads it fresh. The other downl
 - src/model_compare.py: the model types, scores and back-test used in the comparison.
 - src/office_only.py: compares model types on the office model's inputs, and reruns the office test with each fixed choice changed.
 - src/deck_figures.py: figures for the preprocessing and settings search steps.
-- tests/: unit tests, plus checks that the saved results hold the numbers above.
+- src/deck_theme.py holds the deck's colors and fonts and draws its background, gold lattice and marble strips.
+- src/deck_visuals.py draws the dark-theme pictures on slides 6, 7 and 9.
+- src/deck_slides.py redraws slides 8, 10, 11, 12 and 13 from the results and writes the table rows of slides 3, 5 and 9.
+- tests/: unit tests, plus checks that the saved results hold the numbers above and that the slides show them.
+- docs/slides.md says which script and results file make each of the 16 slides.
 - docs/office_only_plan.md: the plan for the model comparison and the fixed-choice checks, written before running them, with their results.
 - results/: the result tables and figures, small enough to keep in git.
 

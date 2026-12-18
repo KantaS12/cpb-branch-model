@@ -68,9 +68,14 @@ def gbm():
     return lgb.LGBMRegressor(**LGB_PARAMS)
 
 
+def area_groups(latlon, seed, n_areas=N_AREAS):
+    """Neighborhood label for each branch, from k-means on location."""
+    return KMeans(n_areas, n_init=10, random_state=seed).fit_predict(latlon)
+
+
 def spatial_folds(latlon, seed, n_areas=N_AREAS, n_folds=N_FOLDS):
     """Train and test indices that hold out whole k-means neighborhoods."""
-    groups = KMeans(n_areas, n_init=10, random_state=seed).fit_predict(latlon)
+    groups = area_groups(latlon, seed, n_areas)
     return list(GroupKFold(n_folds).split(latlon, groups=groups))
 
 

@@ -6,7 +6,7 @@ import numpy as np
 import osmium
 from scipy.spatial import cKDTree
 
-PBF = Path(__file__).resolve().parents[1] / "data" / "raw" / "hawaii-latest.osm.pbf"
+PBF = Path(__file__).resolve().parents[1] / "data" / "raw" / "hawaii-2026-11-04.osm.pbf"
 SPEED_KMH = {
     "motorway": 80, "trunk": 65, "primary": 55, "secondary": 50, "tertiary": 40,
     "motorway_link": 45, "trunk_link": 40, "primary_link": 40, "secondary_link": 35,
