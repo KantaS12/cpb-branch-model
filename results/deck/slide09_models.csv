@@ -1,0 +1,7 @@
+Model,Hyperparameters tuned,How the best setting was chosen
+Ridge (chosen),"Penalty, 30 values from 0.01 to 1,000","Grid search, leave-one-out"
+"Lasso, Elastic Net","Penalty (100 values), L1 share 0.1 to 0.9","Grid search, 5-fold cross-validation"
+Random forest,"Trees, depth, leaf size, features per split","40 random tries, 4 neighborhood folds"
+XGBoost,"Trees, learning rate, depth, sampling, L1, L2","40 random tries, 4 neighborhood folds"
+CatBoost,"Trees, learning rate, depth, L2, sampling","40 random tries, 4 neighborhood folds"
+K-nearest neighbors,"Neighbors: 5, 10, 15, 20 or 30","Grid search, 5-fold cross-validation"

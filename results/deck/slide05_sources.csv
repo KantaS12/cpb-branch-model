@@ -1,0 +1,8 @@
+Dataset,Source,Used for,In this repository
+"Branch deposits, 1994 to 2026",FDIC,"Target, bank, branch age, competitors",True
+"CPB deposits, 2020 to 2026",CPB,CPB trends against predictions,False
+"ACS 5-year, 2019 to 2023",Census,"Residents, income and homes nearby",False
+"LODES workplace jobs, 2022",Census,Jobs near each branch or site,True
+"Credit union branches, 2026",NCUA,164 credit union competitors,False
+"Tract centers, Gazetteer",Census,Placing tracts and candidate sites,True
+Hawaii road network,OpenStreetMap,Drive times,True
